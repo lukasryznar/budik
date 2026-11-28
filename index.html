@@ -19,9 +19,11 @@
 
 <!-- ===== DEN ===== -->
 <main id="dayView" class="view">
-  <div class="clock"><span class="hm">--:--</span><span class="sec">--</span></div>
-  <div class="date" id="date"></div>
-  <div class="line" id="alarmLine"></div>
+  <div class="timeCol">
+    <div class="clock"><span class="hm">--:--</span><span class="sec">--</span></div>
+    <div class="date" id="date"></div>
+    <div class="line" id="alarmLine"></div>
+  </div>
   <div class="cards">
     <div class="card" id="weatherCard"><div class="muted">Načítám počasí…</div></div>
     <div class="card" id="lessonCard" hidden></div>
@@ -94,7 +96,7 @@
 
 <!-- ===== Ranní přehled ===== -->
 <div class="overlay" id="summaryOverlay">
-  <div class="sheet">
+  <div class="sheet summarySheet">
     <h2 id="sumTitle">Dobré ráno ☀️</h2>
     <p class="accent" id="sumSleep"></p>
     <div id="sumWeather"></div>

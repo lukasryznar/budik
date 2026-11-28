@@ -4,7 +4,7 @@
    Při každé změně zvyš APP_VERSION a stejné číslo dej do version.json,
    telefon pak nabídne „Aktualizovat“.
    ===================================================================== */
-const APP_VERSION = '1.0.2';
+const APP_VERSION = '1.1.0';
 
 const $ = id => document.getElementById(id);
 const DAYS = ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'];
