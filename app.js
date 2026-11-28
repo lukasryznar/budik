@@ -4,7 +4,7 @@
    Při každé změně zvyš APP_VERSION a stejné číslo dej do version.json,
    telefon pak nabídne „Aktualizovat“.
    ===================================================================== */
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.0.1';
 
 const $ = id => document.getElementById(id);
 const DAYS = ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'];
@@ -314,14 +314,14 @@ function weatherSentence() {
   if (i0 < 0) return '';
   const wet = i => (h.precipitation[i] ?? 0) >= 0.2;
   const snowy = i => (h.snowfall[i] ?? 0) > 0 || [71, 73, 75, 77, 85, 86].includes(h.weather_code[i]) || (wet(i) && h.temperature_2m[i] <= 0.5);
-  const at = i => { const d = new Date(h.time[i]); return `${sameDay(d, new Date()) ? '' : d.getHours() < 6 ? 'v noci ' : 'zítra '}${d.getHours()}:00`; };
+  const at = i => { const d = new Date(h.time[i]); return `${sameDay(d, new Date()) ? '' : d.getHours() < 6 ? 'v noci ' : 'zítra '}kolem ${d.getHours()}:00`; };
   const end = Math.min(h.time.length, i0 + 16);
   if (wet(i0) || (W.current.precipitation ?? 0) >= 0.1) {
     const kind = snowy(i0) ? 'Sněží' : 'Prší';
-    for (let j = i0 + 1; j < end; j++) if (!wet(j) && !wet(j + 1)) return `${kind}, přestane kolem ${at(j)}`;
+    for (let j = i0 + 1; j < end; j++) if (!wet(j) && !wet(j + 1)) return `${kind}, přestane ${at(j)}`;
     return `${kind} i dalších ${end - i0} hodin ☂️`;
   }
-  for (let j = i0 + 1; j < end; j++) if (wet(j)) return `Kolem ${at(j)} začne ${snowy(j) ? 'sněžit' : 'pršet'} ☂️`;
+  for (let j = i0 + 1; j < end; j++) if (wet(j)) return `${cap(at(j))} začne ${snowy(j) ? 'sněžit' : 'pršet'} ☂️`;
   return 'Bez srážek, deštník netřeba';
 }
 
