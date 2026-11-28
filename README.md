@@ -8,7 +8,8 @@ Chytrý budík a ranní přehled pro starý iPhone. Telefon stojí na koleji v n
 - svítání na displeji před budíkem, zvuk postupně zesiluje, odložení o 9 min
 - večer tlačítko **Dobrou noc**: navrhne čas budíku, který jde posunout nebo vypnout
 - ráno tlačítko **Dobré ráno**: ukáže, jak dlouho jsi spal, počasí a dnešní výuku
-- počasí z modelu MET Norway (přes Open-Meteo): teplota, jestli prší nebo sněží a kdy to přestane
+- počasí z modelu MET Norway (přes Open-Meteo): teplota, jestli prší nebo sněží a kdy to přestane, graf na 24 h, vítr, srážky, světlo
+- od 16:00 předpověď na večer a noc, od 20:00 i na zítřek (časy jde změnit)
 - rozvrh výuky a upozornění X minut předem
 - statistika spánku (7 a 30 dní), záznamy jdou opravit
 - funguje i offline; data jsou jen v telefonu (localStorage), záloha přes Nastavení
@@ -33,6 +34,7 @@ Když vyjde nová verze, nahoře se objeví **„Aktualizovat“**. Po aktualiza
 |---|---|
 | `index.html` | struktura obrazovek |
 | `style.css` | vzhled |
-| `app.js` | veškerá logika (budík, počasí, rozvrh, statistika) |
+| `app.js` | logika: budík, počasí, rozvrh, statistika, nastavení |
+| `day.js` | denní obrazovka: ikony počasí, graf na 24 h, dlaždice, výuka |
 | `sw.js` | offline režim |
 | `version.json` | číslo verze pro „Aktualizovat“ |

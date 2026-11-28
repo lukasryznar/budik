@@ -45,8 +45,6 @@ input, select, textarea { user-select: text; -webkit-user-select: text; }
 .date { font-size: min(5vw, 4vh); color: var(--dim); }
 .line { font-size: min(4vw, 3.2vh); color: var(--dim); text-align: center; }
 
-.timeCol { display: flex; flex-direction: column; align-items: center; gap: 1.6vh; }
-.cards { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 1.5vh; max-width: 100%; }
 .card {
   background: var(--card); border: 1px solid var(--line); border-radius: 18px;
   padding: 12px 18px; font-size: min(4.2vw, 3.4vh); min-width: 0; max-width: 100%;
@@ -55,6 +53,17 @@ input, select, textarea { user-select: text; -webkit-user-select: text; }
 .wNow .temp { font-size: 1.9em; font-weight: 300; }
 .wSentence { margin-top: 6px; }
 .small-muted { color: var(--dim); font-size: .78em; margin-top: 3px; }
+/* Předpověď na večer / noc / zítřek */
+.fRow { display: grid; grid-template-columns: 1.5em 1fr auto 4.6em; gap: 10px; align-items: center; padding: 3px 0; }
+.fIc { text-align: center; }
+.fLbl small { color: var(--dim); font-size: .78em; }
+.fT { font-variant-numeric: tabular-nums; }
+.fP { color: #64d2ff; font-size: .85em; text-align: right; white-space: nowrap; }
+.fDay { padding-top: 6px; }
+.fRow + .fDay { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 8px; }
+.fDayHead { display: grid; grid-template-columns: 1.5em 1fr auto; gap: 10px; align-items: center; font-weight: 600; }
+.fDaySub { color: var(--dim); font-size: .8em; margin-top: 3px; padding-left: calc(1.5em + 10px); }
+.fDaySub b { color: var(--fg); font-weight: 500; }
 
 .bottomBar {
   position: fixed; left: var(--safe-l); right: var(--safe-r); bottom: var(--safe-b);
@@ -191,19 +200,6 @@ input[type=time], input[type=text], input[type=datetime-local], select, textarea
    NA ŠÍŘKU (telefon otočený): dva sloupce
    ===================================================================== */
 @media (orientation: landscape) and (max-height: 600px) {
-  /* Den: vlevo hodiny, vpravo počasí a výuka */
-  #dayView {
-    flex-direction: row; justify-content: center; align-items: center; gap: 4vw;
-    padding-bottom: calc(var(--safe-b) + 58px);
-  }
-  #dayView .timeCol { flex: 0 1 auto; gap: 1vh; }
-  #dayView .clock { font-size: min(18vw, 46vh); }
-  #dayView .date { font-size: min(2.6vw, 5.2vh); }
-  #dayView .line { font-size: min(2.2vw, 4.4vh); }
-  #dayView .cards {
-    flex: 0 1 44%; flex-direction: column; flex-wrap: nowrap; margin-top: 0; gap: 10px;
-  }
-  #dayView .card { font-size: min(2.3vw, 4.4vh); padding: 10px 14px; }
   .bottomBar { bottom: calc(var(--safe-b) - 4px); }
   .iconbtn { width: 44px; height: 44px; font-size: 19px; }
   .btn.moon { padding: 10px 22px; font-size: 16px; }
@@ -241,4 +237,160 @@ input[type=time], input[type=text], input[type=datetime-local], select, textarea
   .summarySheet .sumTemp { font-size: 36px; }
 
   .panel h2 { font-size: 24px; margin: 4px 0 12px; }
+}
+
+/* =====================================================================
+   DENNÍ OBRAZOVKA – moderní přehled
+   ===================================================================== */
+#dayView {
+  justify-content: flex-start; align-items: stretch; gap: 12px;
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding-bottom: calc(var(--safe-b) + 72px);
+  background: radial-gradient(130% 70% at 50% 0%, var(--wxA, #1a2230) 0%, #000 62%);
+  transition: background 2s;
+}
+#dayView[data-wx=clear]  { --wxA: #3a2a14; --h1: rgba(255,179,64,.30); --h2: rgba(255,122,61,.10); }
+#dayView[data-wx=cloud]  { --wxA: #1d232c; --h1: rgba(140,155,175,.26); --h2: rgba(70,80,95,.10); }
+#dayView[data-wx=rain]   { --wxA: #0f2236; --h1: rgba(64,140,220,.30); --h2: rgba(30,60,100,.10); }
+#dayView[data-wx=snow]   { --wxA: #1c2a3a; --h1: rgba(170,205,240,.28); --h2: rgba(80,110,150,.10); }
+#dayView[data-wx=fog]    { --wxA: #1e2226; --h1: rgba(150,160,172,.24); --h2: rgba(70,76,84,.10); }
+#dayView[data-wx=storm]  { --wxA: #1e1838; --h1: rgba(120,100,230,.30); --h2: rgba(50,40,100,.10); }
+#dayView[data-night="1"] { --wxA: #0d1024; }
+#dayView[data-night="1"][data-wx=clear] { --h1: rgba(110,123,255,.26); --h2: rgba(40,45,110,.10); }
+
+#dayView .col { display: contents; }
+.dHead { order: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 1vh; }
+#lessonCard { order: 2; } #weatherCard { order: 3; } #forecastCard { order: 4; } #hourChart { order: 5; } #tiles { order: 6; }
+#dayView .clock { font-size: min(26vw, 13.5vh); }
+.dMeta { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.dMeta .date { font-size: 17px; }
+.chip { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.1); border-radius: 999px; padding: 5px 12px; font-size: 14px; color: #d1d1d6; }
+
+#dayView .card {
+  background: rgba(255,255,255,.055); border: 1px solid rgba(255,255,255,.08);
+  border-radius: 24px; padding: 14px 16px; font-size: 16px; max-width: none; width: 100%;
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+}
+.cardTitle { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin-bottom: 8px; font-weight: 600; }
+
+/* Velká karta počasí */
+#dayView .hero { background: linear-gradient(135deg, var(--h1, rgba(255,255,255,.08)), var(--h2, rgba(255,255,255,.03))); padding: 16px 18px; }
+.heroTop { display: flex; align-items: center; gap: 14px; }
+.heroIcon svg { display: block; filter: drop-shadow(0 4px 14px rgba(0,0,0,.35)); }
+.heroMain { flex: 1; min-width: 0; }
+.heroTemp { font-size: 60px; font-weight: 250; line-height: 1; letter-spacing: -.02em; }
+.heroDesc { font-size: 17px; margin-top: 2px; }
+.heroSide { text-align: right; font-size: 14px; color: #c7c7cc; line-height: 1.55; }
+.heroSide b { color: #fff; font-weight: 600; }
+.heroCity { color: var(--dim); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+.heroSentence { margin-top: 12px; padding: 9px 12px; border-radius: 14px; background: rgba(0,0,0,.25); font-size: 15px; font-weight: 500; }
+.heroNote { color: var(--dim); font-size: 12px; margin-top: 6px; }
+
+/* Graf */
+#dayView .chartCard { padding: 8px 8px 4px; }
+.chartSvg { width: 100%; height: auto; display: block; }
+
+/* Dlaždice */
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.tile2 {
+  background: rgba(255,255,255,.055); border: 1px solid rgba(255,255,255,.08); border-radius: 20px;
+  padding: 11px 12px; display: flex; flex-direction: column; gap: 3px; min-width: 0;
+}
+.tLabel { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); font-weight: 600; }
+.tValue { font-size: 26px; font-weight: 600; display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.tValue small { font-size: 14px; font-weight: 500; color: #c7c7cc; }
+.tSub { font-size: 12px; color: var(--dim); line-height: 1.3; }
+.windArrow { flex: none; }
+.sunArc { width: 100%; max-height: 38px; display: block; }
+
+/* Výuka */
+.lItem { display: flex; align-items: center; gap: 12px; padding: 7px 0; border-top: 1px solid rgba(255,255,255,.06); }
+.lItem:first-of-type { border-top: 0; }
+.lTime { font-variant-numeric: tabular-nums; font-weight: 600; width: 3.1em; line-height: 1.1; }
+.lTime small { display: block; color: var(--dim); font-weight: 400; font-size: .78em; }
+.lName { flex: 1; min-width: 0; font-weight: 500; }
+.lRoom { display: block; color: var(--dim); font-size: .82em; font-weight: 400; }
+.lTag { background: rgba(255,179,64,.16); color: var(--accent); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.lTag.now { background: var(--accent); color: #000; }
+.lItem.done { opacity: .4; }
+.lItem.cur .lName { color: var(--accent); }
+
+/* Předpověď v kartě */
+.fIc svg { display: block; }
+.fRow { grid-template-columns: 30px 1fr auto 4.6em; }
+.fDayHead { grid-template-columns: 34px 1fr auto; }
+.fDaySub { padding-left: 44px; }
+
+@media (orientation: landscape) and (max-height: 600px) {
+  #dayView {
+    display: grid; grid-template-columns: minmax(0, .82fr) minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: 12px; align-items: start; overflow: hidden;
+    padding-bottom: calc(var(--safe-b) + 54px);
+    background: radial-gradient(90% 120% at 50% 0%, var(--wxA, #1a2230) 0%, #000 65%);
+  }
+  #dayView .col { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; }
+  #dayView .colA { align-self: center; }
+  .dHead { padding-top: 0; }
+  #dayView .clock { font-size: min(13vw, 30vh); flex-direction: column; align-items: center; }
+  #dayView .clock .sec { margin: 0; font-size: .2em; }
+  .dMeta { flex-direction: column; gap: 6px; }
+  .dMeta .date { font-size: 15px; }
+  .chip { font-size: 12px; text-align: center; }
+
+  #dayView .card { padding: 10px 12px; font-size: 14px; border-radius: 20px; }
+  #dayView .hero { padding: 10px 14px; }
+  .heroIcon svg { width: 60px; height: 60px; }
+  .heroTemp { font-size: 42px; }
+  .heroDesc { font-size: 14px; }
+  .heroSide { font-size: 12px; line-height: 1.45; }
+  .heroSentence { margin-top: 8px; padding: 6px 10px; font-size: 13px; }
+  #dayView .chartCard { padding: 4px 6px 2px; }
+  .tiles { gap: 8px; }
+  .tile2 { padding: 8px 10px; border-radius: 16px; }
+  .tValue { font-size: 20px; }
+  .tSub { font-size: 11px; }
+  .sunArc { max-height: 24px; }
+  .lItem { padding: 5px 0; }
+  .fRow { grid-template-columns: 26px 1fr auto 4.2em; gap: 8px; }
+  .fIc svg { width: 26px; height: 26px; }
+  .fDaySub { padding-left: 34px; }
+  .fDayHead { grid-template-columns: 26px 1fr auto; gap: 8px; }
+}
+
+/* Spodní lišta s přechodem, aby nepřekrývala obsah natvrdo */
+#dayView .bottomBar {
+  left: 0; right: 0; bottom: 0;
+  padding: 26px var(--safe-r) var(--safe-b) var(--safe-l);
+  background: linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,.92) 45%);
+}
+
+.fT { text-align: right; }
+
+/* Na šířku: tlačítka v levém sloupci pod hodinami, ostatní sloupce na celou výšku */
+@media (orientation: landscape) and (max-height: 600px) {
+  #dayView {
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.3fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    padding-bottom: var(--safe-b);
+  }
+  #dayView .colA { grid-column: 1; grid-row: 1; }
+  #dayView .colB { grid-column: 2; grid-row: 1 / 3; }
+  #dayView .colC { grid-column: 3; grid-row: 1 / 3; }
+  #dayView .clock { font-size: min(10vw, 26vh); }
+  #dayView .bottomBar {
+    position: static; grid-column: 1; grid-row: 2; background: none; padding: 0;
+    justify-content: center; gap: 10px;
+  }
+  #dayView .btn.moon, #dayView .btn.moon.big { padding: 10px 14px; font-size: 14px; white-space: nowrap; }
+  #dayView .bottomBar .iconbtn { width: 40px; height: 40px; font-size: 17px; flex: none; }
+  #dayView .bottomBar { gap: 8px; }
+  .fLbl small { white-space: nowrap; }
+}
+
+@media (orientation: landscape) and (max-height: 600px) {
+  #dayView .clock { flex-direction: row; }
+  #dayView .clock .sec { display: none; }
+  .tiles.vertical { grid-template-columns: 1fr; }
+  .tiles.vertical .tile2 { padding: 9px 12px; }
+  .tiles.vertical .sunArc { max-height: 34px; }
 }

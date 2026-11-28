@@ -1,6 +1,6 @@
 // Offline režim: soubory aplikace se berou ze sítě, a když není internet, z mezipaměti.
 const CACHE = 'budik-cache';
-const ASSETS = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
+const ASSETS = ['./', 'index.html', 'style.css', 'app.js', 'day.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));

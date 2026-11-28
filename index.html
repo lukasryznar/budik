@@ -19,14 +19,20 @@
 
 <!-- ===== DEN ===== -->
 <main id="dayView" class="view">
-  <div class="timeCol">
-    <div class="clock"><span class="hm">--:--</span><span class="sec">--</span></div>
-    <div class="date" id="date"></div>
-    <div class="line" id="alarmLine"></div>
+  <div class="col colA">
+    <section class="dHead">
+      <div class="clock"><span class="hm">--:--</span><span class="sec">--</span></div>
+      <div class="dMeta"><span class="date" id="date"></span><span class="chip" id="alarmLine"></span></div>
+    </section>
   </div>
-  <div class="cards">
-    <div class="card" id="weatherCard"><div class="muted">Načítám počasí…</div></div>
-    <div class="card" id="lessonCard" hidden></div>
+  <div class="col colB">
+    <section class="card hero" id="weatherCard"><div class="muted">Načítám počasí…</div></section>
+    <section class="card chartCard" id="hourChart" hidden></section>
+    <section class="tiles" id="tiles" hidden></section>
+  </div>
+  <div class="col colC">
+    <section class="card" id="forecastCard" hidden></section>
+    <section class="card" id="lessonCard" hidden></section>
   </div>
   <div class="bottomBar">
     <button class="iconbtn" id="statsBtn" aria-label="Statistika spánku">📊</button>
@@ -198,6 +204,9 @@
     <div class="group">
       <div class="field">Město <input type="text" id="sCity" placeholder="Bergen"></div>
       <div class="hint" id="sCityHint">Předpověď z modelu norské meteorologie (MET Norway) přes Open-Meteo.</div>
+      <div class="field">Večer a noc ukazovat od <input type="time" id="sEveFrom"></div>
+      <div class="field">Zítřek ukazovat od <input type="time" id="sTmrwFrom"></div>
+      <div class="hint">Po půlnoci se ukazuje zbytek noci a předpověď na nový den.</div>
     </div>
 
     <div class="groupTitle">Displej</div>
@@ -223,6 +232,7 @@
   <button class="btn primary small" id="updateNow">Aktualizovat</button>
 </div>
 
+<script src="day.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -4,7 +4,7 @@
    Při každé změně zvyš APP_VERSION a stejné číslo dej do version.json,
    telefon pak nabídne „Aktualizovat“.
    ===================================================================== */
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 
 const $ = id => document.getElementById(id);
 const DAYS = ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'];
@@ -24,7 +24,8 @@ const DEFAULTS = {
   sunrise: 15, sound: 'chime',
   lessonAlert: 20,
   city: 'Bergen', lat: 60.3913, lon: 5.3221,
-  nightAuto: true, nightFrom: '23:30', nightTo: '06:30'
+  nightAuto: true, nightFrom: '23:30', nightTo: '06:30',
+  eveFrom: '16:00', tmrwFrom: '20:00'   // od kdy ukazovat předpověď na večer+noc a na zítřek
 };
 let S = Object.assign({}, DEFAULTS, store.get('settings', {}));
 let lessons = store.get('lessons', []);   // {id, name, day (0=Po), start, end, room}
@@ -259,23 +260,6 @@ function checkLessons(now) {
 }
 $('lessonOk').onclick = () => $('lessonOverlay').classList.remove('show');
 
-function lessonCardHtml(now) {
-  if (!lessons.length) return null;
-  const today = lessonsOn(now), m = now.getHours() * 60 + now.getMinutes();
-  const cur = today.find(l => toMin(l.start) <= m && m < toMin(l.end));
-  const nxt = today.find(l => toMin(l.start) > m);
-  const room = l => l.room ? ` · ${esc(l.room)}` : '';
-  let html = '';
-  if (cur) html += `<div>📚 Teď: <b>${esc(cur.name)}</b> do ${esc(cur.end)}</div>`;
-  if (nxt) html += `<div>📚 Další: <b>${esc(nxt.name)}</b> v ${esc(nxt.start)}${room(nxt)}</div>`;
-  if (!cur && !nxt) {
-    for (let i = 1; i <= 7; i++) {
-      const d = addDays(now, i), f = lessonsOn(d)[0];
-      if (f) { html = `<div>📚 Dnes už nic · ${dayLabel(d, now)} <b>${esc(f.name)}</b> v ${esc(f.start)}</div>`; break; }
-    }
-  }
-  return html || null;
-}
 
 /* =====================================================================
    POČASÍ (MET Norway model přes Open-Meteo, bez klíče)
@@ -295,8 +279,8 @@ let W = store.get('weather', null);
 async function loadWeather() {
   try {
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${S.lat}&longitude=${S.lon}&models=metno_seamless` +
-      `&current=temperature_2m,apparent_temperature,weather_code,precipitation,wind_speed_10m` +
-      `&hourly=temperature_2m,weather_code,precipitation,snowfall` +
+      `&current=temperature_2m,apparent_temperature,weather_code,precipitation,wind_speed_10m,wind_direction_10m,wind_gusts_10m` +
+      `&hourly=temperature_2m,weather_code,precipitation,snowfall,wind_speed_10m` +
       `&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,daylight_duration,precipitation_sum` +
       `&wind_speed_unit=ms&timezone=auto&forecast_days=3`;
     const r = await fetch(url);
@@ -325,7 +309,7 @@ function weatherSentence() {
   return 'Bez srážek, deštník netřeba';
 }
 
-function weatherBlock(big) {
+function weatherBlock(big, hideToday) {
   const c = W.current, d = W.daily, [ic, txt] = wmo(c.weather_code);
   const light = d.daylight_duration ? fmtDur(d.daylight_duration[0] / 60) : '';
   const sr = d.sunrise[0].slice(11), ss = d.sunset[0].slice(11);
@@ -345,14 +329,94 @@ function weatherBlock(big) {
   return `<div class="wNow"><span class="temp">${ic} ${Math.round(c.temperature_2m)}°</span>
     <span>${txt}<div class="small-muted">pocitově ${Math.round(c.apparent_temperature)}° · vítr ${Math.round(c.wind_speed_10m)} m/s</div></span></div>
     <div class="wSentence">${weatherSentence()}</div>
-    <div class="small-muted">↑ ${Math.round(d.temperature_2m_max[0])}° ↓ ${Math.round(d.temperature_2m_min[0])}° · 🌅 ${sr} · 🌇 ${ss} · světla ${light}</div>`;
+    ${hideToday ? '' : `<div class="small-muted">↑ ${Math.round(d.temperature_2m_max[0])}° ↓ ${Math.round(d.temperature_2m_min[0])}° · 🌅 ${sr} · 🌇 ${ss} · světla ${light}</div>`}`;
 }
 
 function renderWeather() {
-  if (!W || !W.current) { $('weatherCard').innerHTML = '<div class="muted">Počasí nedostupné, zkusím to znovu</div>'; return; }
-  $('weatherCard').innerHTML = weatherBlock(false) +
-    (Date.now() - W.fetched > 2 * HOUR ? `<div class="small-muted">⚠︎ offline, data z ${hm(new Date(W.fetched))}</div>` : '');
+  renderDay();   // day.js
+  const now = new Date();
+  lastFcKey = `${now.getHours()}:${now.getMinutes()}|${W && W.fetched}`;
 }
+
+/* ---------- Předpověď na večer, noc a zítřek ---------- */
+// závažnost počasí, aby se za období ukázala „nejhorší“ ikonka (bouřka > sníh > déšť > mlha > mraky)
+const SEV = c => c >= 95 ? 9 : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 7 : (c >= 61 && c <= 67) || (c >= 80 && c <= 82) ? 6
+  : c >= 51 && c <= 57 ? 5 : c === 45 || c === 48 ? 3 : c === 3 ? 2 : c === 2 ? 1 : c === 1 ? 0.5 : 0;
+const hourAt = (date, hh) => { const d = new Date(date); d.setHours(hh, 0, 0, 0); return d.getTime(); };
+const dateKey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+function periodStats(from, to) {
+  const h = W.hourly, idx = [];
+  h.time.forEach((t, i) => { const ms = new Date(t).getTime(); if (ms >= from && ms < to) idx.push(i); });
+  if (!idx.length) return null;
+  const temps = idx.map(i => h.temperature_2m[i]);
+  return {
+    code: idx.map(i => h.weather_code[i]).reduce((a, b) => SEV(b) > SEV(a) ? b : a),
+    tmin: Math.min(...temps), tmax: Math.max(...temps),
+    rain: idx.reduce((sum, i) => sum + (h.precipitation[i] || 0), 0),
+    snow: idx.reduce((sum, i) => sum + (h.snowfall[i] || 0), 0),
+    wind: Math.max(...idx.map(i => (h.wind_speed_10m && h.wind_speed_10m[i]) || 0))
+  };
+}
+const tRange = p => Math.round(p.tmin) === Math.round(p.tmax) ? `${Math.round(p.tmin)}°` : `${Math.round(p.tmin)}° až ${Math.round(p.tmax)}°`;
+const precTxt = p => p.snow >= 0.5 ? `❄️ ${Math.round(p.snow)} cm`
+  : p.rain >= 0.5 ? `☂️ ${p.rain < 10 ? p.rain.toFixed(1).replace('.', ',') : Math.round(p.rain)} mm` : '';
+
+function fRow(label, range, p, night) {
+  return `<div class="fRow"><span class="fIc">${wxIcon(p.code, night, 30)}</span><span class="fLbl">${label} <small>${range}</small></span>
+    <span class="fT">${tRange(p)}</span><span class="fP">${precTxt(p)}</span></div>`;
+}
+
+// „Déšť dopoledne a večer“ / „Bez srážek“ pro den 6–22 h
+function daySentence(date) {
+  const parts = [['dopoledne', 6, 12], ['odpoledne', 12, 18], ['večer', 18, 22]]
+    .map(([n, a, b]) => [n, periodStats(hourAt(date, a), hourAt(date, b))]).filter(([, p]) => p);
+  const wet = parts.filter(([, p]) => p.rain >= 0.5 || p.snow >= 0.3);
+  if (!wet.length) return 'Bez srážek';
+  const kind = wet.some(([, p]) => p.snow >= 0.3) ? 'Sněžení' : 'Déšť';
+  if (wet.length === parts.length && parts.length === 3) return `${kind} celý den`;
+  return `${kind} ${wet.map(([n]) => n).join(' a ')}`;
+}
+
+function dayBlock(date, label) {
+  const p = periodStats(hourAt(date, 6), hourAt(date, 22));
+  if (!p) return '';
+  const di = W.daily.time.indexOf(dateKey(date));
+  const max = di >= 0 ? W.daily.temperature_2m_max[di] : p.tmax, min = di >= 0 ? W.daily.temperature_2m_min[di] : p.tmin;
+  const sun = di >= 0 ? ` · 🌅 ${W.daily.sunrise[di].slice(11)} 🌇 ${W.daily.sunset[di].slice(11)}` : '';
+  const prec = precTxt(p);
+  return `<div class="fDay">
+    <div class="fDayHead"><span class="fIc">${wxIcon(p.code, false, 34)}</span><span class="fLbl">${label}</span><span class="fT">↑ ${Math.round(max)}° ↓ ${Math.round(min)}°</span></div>
+    <div class="fDaySub"><b>${daySentence(date)}</b>${prec ? ' · ' + prec : ''} · vítr až ${Math.round(p.wind)} m/s${sun}</div>
+  </div>`;
+}
+
+function forecastHtml(now) {
+  if (!W || !W.hourly) return null;
+  const m = now.getHours() * 60 + now.getMinutes();
+  const afterMidnight = now.getHours() < 5;
+  if (!afterMidnight && m < toMin(S.eveFrom)) return null;
+  const hourStart = new Date(now); hourStart.setMinutes(0, 0, 0);
+  const hs = hourStart.getTime();
+  let rows = '', p;
+  if (afterMidnight) {
+    // po půlnoci: zbytek noci + předpověď na dnešek
+    if ((p = periodStats(hs, hourAt(now, 6)))) rows += fRow('Zbytek noci', 'do 6:00', p, true);
+    rows += dayBlock(now, `Dnes · ${DAYS_LONG[dayIdx(now)]}`);
+  } else {
+    const tomorrow = addDays(now, 1);
+    const eStart = Math.max(hs, hourAt(now, 18)), eEnd = hourAt(now, 22);
+    if (eStart < eEnd && (p = periodStats(eStart, eEnd)))
+      rows += fRow(now.getHours() >= 18 ? 'Zbytek večera' : 'Večer', `${new Date(eStart).getHours()}–22`, p, true);
+    const nStart = Math.max(hs, hourAt(now, 22));
+    if ((p = periodStats(nStart, hourAt(tomorrow, 6))))
+      rows += fRow(now.getHours() >= 22 ? 'Zbytek noci' : 'Noc', `${new Date(nStart).getHours()}–6`, p, true);
+    if (m >= toMin(S.tmrwFrom)) rows += dayBlock(tomorrow, `Zítra · ${DAYS_LONG[dayIdx(tomorrow)]}`);
+  }
+  return rows || null;
+}
+
+let lastFcKey = '';
 
 async function findCity(name) {
   $('sCityHint').textContent = 'Hledám…';
@@ -457,13 +521,12 @@ function tick() {
 
   checkAlarm(now);
   checkLessons(now);
+  if (st.phase === 'day' && lastFcKey.split('|')[0] !== `${now.getHours()}:${now.getMinutes()}`) renderWeather();
 
   const next = nextAlarm(now);
   if (st.phase === 'day') {
     $('date').textContent = cap(dateFmt.format(now));
     $('alarmLine').textContent = alarmText(next, now);
-    const lc = lessonCardHtml(now);
-    $('lessonCard').hidden = !lc; if (lc) $('lessonCard').innerHTML = lc;
     // ztlumení v noci, i když jsem neklepl na „Dobrou noc“
     const m = now.getHours() * 60 + now.getMinutes(), a = toMin(S.nightFrom), b = toMin(S.nightTo);
     const inNight = a <= b ? (m >= a && m < b) : (m >= a || m < b);
@@ -510,6 +573,7 @@ function fillSettings() {
   $('sSunrise').value = S.sunrise; $('sSunriseVal').textContent = S.sunrise ? S.sunrise + ' min' : 'vyp.';
   $('sSound').value = S.sound; $('sLessonAlert').value = S.lessonAlert;
   $('sCity').value = S.city;
+  $('sEveFrom').value = S.eveFrom; $('sTmrwFrom').value = S.tmrwFrom;
   $('sNightAuto').checked = S.nightAuto; $('sNightFrom').value = S.nightFrom; $('sNightTo').value = S.nightTo;
   $('versionLabel').textContent = APP_VERSION;
   renderLessons();
@@ -520,6 +584,8 @@ const bind = (id, key, conv = v => v, prop = 'value') => $(id).addEventListener(
 });
 bind('sAlarmTime', 'alarmTime'); bind('sPrep', 'prep', Number); bind('sFreeMode', 'freeMode'); bind('sFreeTime', 'freeTime');
 bind('sSunrise', 'sunrise', Number); bind('sSound', 'sound'); bind('sLessonAlert', 'lessonAlert', Number);
+bind('sEveFrom', 'eveFrom'); bind('sTmrwFrom', 'tmrwFrom');
+$('sEveFrom').addEventListener('change', renderWeather); $('sTmrwFrom').addEventListener('change', renderWeather);
 bind('sNightAuto', 'nightAuto', v => v, 'checked'); bind('sNightFrom', 'nightFrom'); bind('sNightTo', 'nightTo');
 $('sSunrise').addEventListener('input', e => $('sSunriseVal').textContent = +e.target.value ? e.target.value + ' min' : 'vyp.');
 $('sCity').addEventListener('change', e => e.target.value.trim() && findCity(e.target.value.trim()));
