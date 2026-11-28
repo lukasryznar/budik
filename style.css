@@ -1,0 +1,187 @@
+:root {
+  --fg: #f5f5f7;
+  --dim: #8e8e93;
+  --accent: #ffb340;
+  --red: #ff453a;
+  --card: rgba(255,255,255,0.06);
+  --line: rgba(255,255,255,0.12);
+  --panel: #1c1c1e;
+  --ctrl: #2c2c2e;
+  --safe-t: max(env(safe-area-inset-top), 18px);
+  --safe-b: max(env(safe-area-inset-bottom), 16px);
+  --safe-l: max(env(safe-area-inset-left), 18px);
+  --safe-r: max(env(safe-area-inset-right), 18px);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body {
+  margin: 0; height: 100%; background: #000; color: var(--fg);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+  overflow: hidden; user-select: none; -webkit-user-select: none;
+}
+input, select, textarea { user-select: text; -webkit-user-select: text; }
+.muted { color: var(--dim); }
+.accent { color: var(--accent); }
+
+/* ---------- Svítání ---------- */
+#sunrise {
+  position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 1;
+  background: radial-gradient(ellipse at 50% 115%, #fff4d6 0%, #ffc46b 28%, #ff7a3d 52%, #5a1f4a 78%, #000 100%);
+  transition: opacity 2s linear;
+}
+
+/* ---------- Hlavní obrazovky ---------- */
+.view {
+  position: fixed; inset: 0; z-index: 2;
+  padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6vh;
+  transition: transform 3s ease;
+}
+.clock {
+  font-weight: 200; font-variant-numeric: tabular-nums; line-height: .9; letter-spacing: -0.03em;
+  font-size: min(28vw, 38vh); display: flex; align-items: baseline;
+}
+.clock .sec { font-size: .22em; color: var(--dim); margin-left: .15em; font-weight: 300; }
+.date { font-size: min(5vw, 4vh); color: var(--dim); }
+.line { font-size: min(4vw, 3.2vh); color: var(--dim); text-align: center; }
+
+.cards { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 1.5vh; max-width: 100%; }
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+  padding: 12px 18px; font-size: min(4.2vw, 3.4vh); min-width: 0; max-width: 100%;
+}
+.wNow { display: flex; align-items: center; gap: 12px; }
+.wNow .temp { font-size: 1.9em; font-weight: 300; }
+.wSentence { margin-top: 6px; }
+.small-muted { color: var(--dim); font-size: .78em; margin-top: 3px; }
+
+.bottomBar {
+  position: fixed; left: var(--safe-l); right: var(--safe-r); bottom: var(--safe-b);
+  display: flex; justify-content: space-between; align-items: center; z-index: 3;
+}
+.iconbtn {
+  width: 50px; height: 50px; border-radius: 50%; border: 1px solid var(--line); background: var(--card);
+  color: var(--dim); font-size: 22px; display: grid; place-items: center; padding: 0;
+}
+
+/* ---------- Noc ---------- */
+.clock.night { color: var(--red); opacity: .55; }
+.line.night { color: #7a1a15; }
+body.dawn .clock.night { color: #fff; opacity: 1; transition: color 2s, opacity 2s; }
+body.dawn .line.night { color: rgba(255,255,255,.8); }
+.nightControls { display: flex; gap: 12px; margin-top: 4vh; opacity: 0; pointer-events: none; transition: opacity .4s; }
+.nightControls.show { opacity: 1; pointer-events: auto; }
+.tapHint { position: fixed; bottom: var(--safe-b); color: #3a0c09; font-size: 13px; }
+.btn.ghostRed { background: transparent; border: 1px solid #5a1410; color: #b3261e; }
+
+/* ---------- Tlačítka ---------- */
+.btn {
+  border: 0; border-radius: 999px; padding: 14px 26px; font-size: 18px; font-weight: 600;
+  background: var(--ctrl); color: #fff; font-family: inherit;
+}
+.btn.primary { background: var(--accent); color: #000; }
+.btn.big { padding: 18px 34px; font-size: 21px; }
+.btn.huge { padding: 26px 56px; font-size: 28px; margin-top: 4vh; }
+.btn.small { padding: 8px 16px; font-size: 15px; }
+.btn.moon { background: #1f2340; color: #c9cffc; border: 1px solid #343a6b; transition: padding .3s, font-size .3s; }
+.btn.moon.big { padding: 18px 34px; font-size: 21px; }
+body.dim #dayView { filter: brightness(.35); }
+.row { display: flex; gap: 12px; justify-content: center; align-items: center; }
+.row.wrap { flex-wrap: wrap; }
+.row.tight { gap: 8px; justify-content: flex-start; }
+
+/* ---------- Overlaye ---------- */
+.overlay {
+  position: fixed; inset: 0; z-index: 10; display: none;
+  background: rgba(0,0,0,.94); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
+  align-items: center; justify-content: center;
+}
+.overlay.show { display: flex; }
+.overlay.scroll { align-items: flex-start; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.center { display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; max-width: 520px; }
+.center h1 { font-weight: 300; font-size: 34px; margin: 0; }
+.center p { line-height: 1.45; margin: 0; }
+.logo { font-size: 64px; }
+
+#lessonOverlay, #ringOverlay { z-index: 15; }
+#ringOverlay { z-index: 16; background: radial-gradient(circle at 50% 40%, #ffb34055, #000 70%); }
+.ringClock { font-size: min(24vw, 32vh); font-weight: 200; font-variant-numeric: tabular-nums; }
+.lessonBig { font-size: 30px; font-weight: 600; }
+
+.sheet {
+  width: 100%; max-width: 520px; max-height: 100%; overflow-y: auto;
+  background: var(--panel); border-radius: 24px; padding: 24px;
+  display: flex; flex-direction: column; gap: 14px; text-align: center;
+}
+.sheet h2 { margin: 0; font-weight: 600; }
+.sheet p { margin: 0; }
+.gnTime { font-size: 72px; font-weight: 200; font-variant-numeric: tabular-nums; }
+.gnTime.none { font-size: 32px; color: var(--dim); padding: 18px 0; }
+.sumBlock { background: var(--ctrl); border-radius: 16px; padding: 14px 16px; text-align: left; }
+.sumBlock h3 { margin: 0 0 6px; font-size: 14px; color: var(--dim); font-weight: 500; text-transform: uppercase; letter-spacing: .04em; }
+.sumTemp { font-size: 44px; font-weight: 300; }
+
+/* ---------- Panely (nastavení, statistika) ---------- */
+.panel { width: 100%; max-width: 560px; margin: 0 auto; padding-bottom: 40px; }
+.panel h2 { font-weight: 600; font-size: 28px; margin: 8px 0 18px; display: flex; justify-content: space-between; align-items: center; }
+.group { background: var(--panel); border-radius: 14px; margin-bottom: 22px; overflow: hidden; }
+.groupTitle { color: var(--dim); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; margin: 0 0 8px 14px; }
+.field {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px;
+  border-bottom: 1px solid var(--ctrl); font-size: 17px;
+}
+.field:last-child { border-bottom: 0; }
+input[type=time], input[type=text], input[type=datetime-local], select, textarea {
+  background: var(--ctrl); border: 0; color: #fff; border-radius: 8px; padding: 8px 10px; font-size: 16px; font-family: inherit;
+}
+.field input[type=text] { width: 58%; }
+.field input[type=range] { width: 120px; accent-color: var(--accent); vertical-align: middle; }
+.hint { color: var(--dim); font-size: 13px; padding: 0 16px 12px; line-height: 1.4; }
+.days { display: flex; gap: 6px; padding: 4px 16px 14px; }
+.days button, .seg button {
+  flex: 1; padding: 9px 0; border-radius: 10px; border: 0; background: var(--ctrl); color: var(--dim);
+  font-size: 15px; font-family: inherit;
+}
+.days button.on, .seg button.on { background: var(--accent); color: #000; font-weight: 600; }
+.seg { display: flex; gap: 6px; margin-bottom: 16px; }
+.seg.inline { margin: 0; width: 190px; }
+
+.switch { position: relative; width: 51px; height: 31px; flex: none; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.switch span { position: absolute; inset: 0; background: #39393d; border-radius: 31px; transition: .2s; }
+.switch span::before { content: ""; position: absolute; width: 27px; height: 27px; left: 2px; top: 2px; background: #fff; border-radius: 50%; transition: .2s; }
+.switch input:checked + span { background: #34c759; }
+.switch input:checked + span::before { transform: translateX(20px); }
+
+/* Rozvrh */
+.lessonRow { display: flex; align-items: center; gap: 10px; padding: 11px 16px; border-bottom: 1px solid var(--ctrl); }
+.lessonRow .info { flex: 1; min-width: 0; }
+.lessonRow .info b { font-weight: 600; }
+.lessonRow .info div { color: var(--dim); font-size: 14px; }
+.lessonRow .day { width: 30px; color: var(--accent); font-weight: 600; }
+.lessonRow button { background: none; border: 0; color: var(--dim); font-size: 18px; padding: 6px; }
+.lessonForm { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.lessonForm input[type=text] { width: 100%; }
+.emptyNote { padding: 12px 16px; color: var(--dim); font-size: 15px; border-bottom: 1px solid var(--ctrl); }
+
+/* Statistika */
+.statTiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 18px; }
+.tile { background: var(--panel); border-radius: 14px; padding: 12px 14px; }
+.tile .v { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tile .k { color: var(--dim); font-size: 13px; margin-top: 2px; }
+.chartBox { padding: 12px 8px 8px; }
+.chartBox svg { width: 100%; height: auto; display: block; }
+.sleepRow { display: flex; align-items: center; gap: 10px; padding: 11px 16px; border-bottom: 1px solid var(--ctrl); font-size: 15px; }
+.sleepRow .d { flex: 1; }
+.sleepRow .dur { font-weight: 600; font-variant-numeric: tabular-nums; }
+.sleepRow button { background: none; border: 0; color: var(--dim); font-size: 17px; padding: 4px 6px; }
+.editBox { padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid var(--ctrl); font-size: 15px; }
+.editBox label { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+/* Lišta s aktualizací */
+.toast {
+  position: fixed; z-index: 20; left: 50%; transform: translateX(-50%); top: var(--safe-t);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 999px;
+  padding: 8px 8px 8px 18px; display: flex; gap: 12px; align-items: center; font-size: 15px;
+}

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Budík">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+<title>Budík</title>
+</head>
+<body>
+<div id="sunrise"></div>
+
+<!-- ===== DEN ===== -->
+<main id="dayView" class="view">
+  <div class="clock"><span class="hm">--:--</span><span class="sec">--</span></div>
+  <div class="date" id="date"></div>
+  <div class="line" id="alarmLine"></div>
+  <div class="cards">
+    <div class="card" id="weatherCard"><div class="muted">Načítám počasí…</div></div>
+    <div class="card" id="lessonCard" hidden></div>
+  </div>
+  <div class="bottomBar">
+    <button class="iconbtn" id="statsBtn" aria-label="Statistika spánku">📊</button>
+    <button class="btn moon" id="goodNightBtn">🌙 Dobrou noc</button>
+    <button class="iconbtn" id="gearBtn" aria-label="Nastavení">⚙︎</button>
+  </div>
+</main>
+
+<!-- ===== NOC ===== -->
+<main id="nightView" class="view" hidden>
+  <div class="clock night"><span class="hm">--:--</span></div>
+  <div class="line night" id="nightAlarmLine"></div>
+  <div class="nightControls" id="nightControls">
+    <button class="btn ghostRed" id="nightMorningBtn">☀️ Dobré ráno</button>
+    <button class="btn ghostRed" id="nightBackBtn">Ještě nespím</button>
+  </div>
+  <div class="tapHint">klepni pro ovládání</div>
+</main>
+
+<!-- ===== RÁNO: čeká na „Dobré ráno“ ===== -->
+<main id="morningView" class="view" hidden>
+  <div class="clock"><span class="hm">--:--</span></div>
+  <div class="line" id="morningLine"></div>
+  <button class="btn primary huge" id="goodMorningBtn">☀️ Dobré ráno</button>
+</main>
+
+<!-- ===== Úvod (odemkne zvuk + displej nezhasíná) ===== -->
+<div class="overlay show" id="startOverlay">
+  <div class="center">
+    <div class="logo">⏰</div>
+    <h1>Budík</h1>
+    <p class="muted">Klepni pro spuštění. Tím se povolí zvuk budíku a displej přestane zhasínat.</p>
+    <button class="btn primary big" id="startBtn">Spustit</button>
+  </div>
+</div>
+
+<!-- ===== Zvonění ===== -->
+<div class="overlay" id="ringOverlay">
+  <div class="center">
+    <div class="accent" style="font-size:22px">Dobré ráno ☀️</div>
+    <div class="ringClock" id="ringClock"></div>
+    <div class="row">
+      <button class="btn big" id="snoozeBtn">Odložit 9 min</button>
+      <button class="btn primary big" id="stopBtn">Vypnout</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Dobrou noc – návrh budíku ===== -->
+<div class="overlay" id="goodNightOverlay">
+  <div class="sheet">
+    <h2>Dobrou noc 🌙</h2>
+    <p class="muted" id="gnReason"></p>
+    <div class="gnTime" id="gnTime"></div>
+    <p class="muted" id="gnSleep"></p>
+    <div class="row wrap">
+      <button class="btn" id="gnMinus">− 15 min</button>
+      <button class="btn" id="gnPlus">+ 15 min</button>
+      <button class="btn" id="gnNone">Bez budíku</button>
+    </div>
+    <div class="row">
+      <button class="btn" id="gnCancel">Zpět</button>
+      <button class="btn primary big" id="gnConfirm">✓ Jdu spát</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Ranní přehled ===== -->
+<div class="overlay" id="summaryOverlay">
+  <div class="sheet">
+    <h2 id="sumTitle">Dobré ráno ☀️</h2>
+    <p class="accent" id="sumSleep"></p>
+    <div id="sumWeather"></div>
+    <div id="sumLessons"></div>
+    <button class="btn primary big" id="sumClose">Hotovo</button>
+  </div>
+</div>
+
+<!-- ===== Upozornění na výuku ===== -->
+<div class="overlay" id="lessonOverlay">
+  <div class="center">
+    <div style="font-size:60px">📚</div>
+    <div class="lessonBig" id="lessonText"></div>
+    <div class="muted" id="lessonSub"></div>
+    <button class="btn primary big" id="lessonOk">OK, jdu</button>
+  </div>
+</div>
+
+<!-- ===== Statistika ===== -->
+<div class="overlay scroll" id="statsOverlay">
+  <div class="panel">
+    <h2>Spánek <button class="btn primary small" id="statsClose">Hotovo</button></h2>
+    <div class="seg" id="statsRange">
+      <button data-days="7" class="on">7 dní</button>
+      <button data-days="30">30 dní</button>
+    </div>
+    <div class="statTiles" id="statTiles"></div>
+    <div class="group chartBox" id="sleepChart"></div>
+    <div class="groupTitle">Záznamy</div>
+    <div class="group" id="sleepList"></div>
+    <button class="btn" id="addSleep">+ Přidat záznam ručně</button>
+  </div>
+</div>
+
+<!-- ===== Nastavení ===== -->
+<div class="overlay scroll" id="settingsOverlay">
+  <div class="panel">
+    <h2>Nastavení <button class="btn primary small" id="settingsClose">Hotovo</button></h2>
+
+    <div class="groupTitle">Budík</div>
+    <div class="group">
+      <div class="field">Režim
+        <div class="seg inline" id="modeSeg">
+          <button data-mode="classic">Klasický</button>
+          <button data-mode="smart">Chytrý</button>
+        </div>
+      </div>
+      <div class="hint" id="modeHint"></div>
+      <div id="classicBox">
+        <div class="field">Čas <input type="time" id="sAlarmTime"></div>
+        <div class="days" id="sDays"></div>
+      </div>
+      <div id="smartBox">
+        <div class="field">Čas na přípravu před výukou
+          <select id="sPrep"></select>
+        </div>
+        <div class="field">Když nemám výuku
+          <select id="sFreeMode">
+            <option value="time">budík v čase ↓</option>
+            <option value="none">bez budíku</option>
+          </select>
+        </div>
+        <div class="field" id="sFreeTimeRow">Budík ve volné dny <input type="time" id="sFreeTime"></div>
+      </div>
+      <div class="field">Svítání předem <span><input type="range" id="sSunrise" min="0" max="30" step="5"> <span id="sSunriseVal"></span></span></div>
+      <div class="field">Zvuk
+        <select id="sSound">
+          <option value="chime">Zvonkohra</option>
+          <option value="birds">Ptáčci</option>
+          <option value="beep">Klasické pípání</option>
+        </select>
+      </div>
+      <div class="field">Zkusit zvuk <button class="btn small" id="testSound">▶︎ Přehrát</button></div>
+    </div>
+
+    <div class="groupTitle">Rozvrh výuky</div>
+    <div class="group">
+      <div class="field">Upozornit předem
+        <select id="sLessonAlert"></select>
+      </div>
+      <div id="lessonList"></div>
+      <div class="lessonForm">
+        <input type="text" id="lName" placeholder="Předmět (např. INF100)">
+        <div class="row tight">
+          <select id="lDay"></select>
+          <input type="time" id="lStart" value="10:15">
+          <span class="muted">–</span>
+          <input type="time" id="lEnd" value="12:00">
+        </div>
+        <input type="text" id="lRoom" placeholder="Místnost / budova (nepovinné)">
+        <div class="row tight">
+          <button class="btn primary small" id="lSave">+ Přidat</button>
+          <button class="btn small" id="lCancel" hidden>Zrušit úpravu</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="groupTitle">Počasí</div>
+    <div class="group">
+      <div class="field">Město <input type="text" id="sCity" placeholder="Bergen"></div>
+      <div class="hint" id="sCityHint">Předpověď z modelu norské meteorologie (MET Norway) přes Open-Meteo.</div>
+    </div>
+
+    <div class="groupTitle">Displej</div>
+    <div class="group">
+      <div class="field">Ztlumit i bez „Dobrou noc“ <label class="switch"><input type="checkbox" id="sNightAuto"><span></span></label></div>
+      <div class="field">Od <input type="time" id="sNightFrom"></div>
+      <div class="field">Do <input type="time" id="sNightTo"></div>
+    </div>
+
+    <div class="groupTitle">Aplikace</div>
+    <div class="group">
+      <div class="field">Verze <span class="muted" id="versionLabel"></span></div>
+      <div class="field">Aktualizace <button class="btn small" id="updateBtn">Zkontrolovat</button></div>
+      <div class="field">Záloha dat <span><button class="btn small" id="exportBtn">Uložit</button> <button class="btn small" id="importBtn">Obnovit</button></span></div>
+      <div class="hint">Data (spánek, rozvrh, nastavení) jsou jen v tomhle telefonu. Záloha je zkopíruje jako text, který si můžeš někam uložit.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Lišta s novou verzí ===== -->
+<div class="toast" id="updateToast" hidden>
+  Je k dispozici nová verze
+  <button class="btn primary small" id="updateNow">Aktualizovat</button>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
